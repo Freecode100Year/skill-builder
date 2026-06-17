@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Skill Builder · 生成个人 Skill</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --paper:#E9ECF1;
+    --surface:#FFFFFF;
+    --ink:#1B1E27;
+    --ink-soft:#5A6072;
+    --ink-faint:#8A90A0;
+    --line:#D7DCE5;
+    --line-soft:#E6E9F0;
+    --accent:#4B3FE4;
+    --accent-ink:#3A30C0;
+    --accent-soft:#ECEAFB;
+    --panel:#15171F;
+    --panel-2:#1E212B;
+    --panel-line:#2C2F3B;
+    --panel-ink:#E7E9F0;
+    --panel-dim:#6E7488;
+    --panel-key:#9D93F2;
+    --panel-head:#8FA0FF;
+    --panel-str:#7FD0B0;
+    --panel-bullet:#C9A26B;
+    --radius:12px;
+    --radius-sm:8px;
+    --font-display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-body:'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --font-mono:'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- app bar ---------- */
+  .appbar{
+    display:flex;align-items:center;gap:14px;
+    padding:16px 24px;
+    border-bottom:1px solid var(--line);
+    background:rgba(233,236,241,0.85);
+    backdrop-filter:blur(8px);
+    position:sticky;top:0;z-index:20;
+  }
+  .mark{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:var(--accent);
+    display:grid;place-items:center;
+    box-shadow:0 2px 0 rgba(58,48,192,0.6), 0 6px 18px rgba(75,63,228,0.28);
+  }
+  .mark svg{display:block;}
+  .brand-text{display:flex;flex-direction:column;line-height:1.15;}
+  .brand-name{font-family:var(--font-display);font-weight:700;font-size:18px;letter-spacing:-0.01em;}
+  .brand-sub{font-size:12.5px;color:var(--ink-soft);}
+  .appbar-spacer{flex:1;}
+  .example-btn{
+    font-family:var(--font-mono);font-size:12.5px;
+    color:var(--accent-ink);background:transparent;
+    border:1px solid var(--line);border-radius:999px;
+    padding:7px 14px;cursor:pointer;transition:border-color .15s,background .15s;
+  }
+  .example-btn:hover{border-color:var(--accent);background:var(--accent-soft);}
+
+  /* ---------- workspace ---------- */
+  .workspace{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);
+    gap:0;
+    align-items:start;
+    max-width:1280px;margin:0 auto;
+  }
+
+  /* ---------- editor ---------- */
+  .editor{
+    padding:28px 28px 96px;
+    border-right:1px solid var(--line);
+    min-width:0;
+  }
+  .intro{margin:0 0 26px;max-width:46ch;}
+  .intro h1{
+    font-family:var(--font-display);font-weight:600;
+    font-size:26px;line-height:1.2;margin:0 0 8px;letter-spacing:-0.02em;
+  }
+  .intro p{margin:0;color:var(--ink-soft);font-size:14px;}
+
+  .group{margin-bottom:26px;}
+  .eyebrow{
+    display:flex;align-items:baseline;gap:9px;margin:0 0 12px;
+  }
+  .eyebrow .idx{
+    font-family:var(--font-mono);font-size:11px;color:var(--accent-ink);
+    background:var(--accent-soft);padding:2px 6px;border-radius:5px;letter-spacing:.04em;
+  }
+  .eyebrow .label{
+    font-family:var(--font-display);font-weight:600;font-size:14.5px;color:var(--ink);
+  }
+  .eyebrow .hint{font-size:12px;color:var(--ink-faint);margin-left:auto;}
+
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .field > label{
+    display:block;font-size:12.5px;font-weight:500;color:var(--ink-soft);margin-bottom:6px;
+  }
+  .field .sub{color:var(--ink-faint);font-weight:400;}
+
+  .input, textarea.input{
+    width:100%;font-family:var(--font-body);font-size:14px;color:var(--ink);
+    background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm);
+    padding:10px 12px;transition:border-color .15s, box-shadow .15s;
+    resize:vertical;
+  }
+  textarea.input{min-height:64px;line-height:1.55;}
+  textarea.tall{min-height:104px;}
+  .input::placeholder, textarea.input::placeholder{color:var(--ink-faint);}
+  .input:focus, textarea.input:focus{
+    outline:none;border-color:var(--accent);
+    box-shadow:0 0 0 3px rgba(75,63,228,0.16);
+  }
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .mono-input{font-family:var(--font-mono);font-size:13px;}
+
+  /* ---------- preview ---------- */
+  .preview{
+    position:sticky;top:67px;
+    height:calc(100vh - 67px);
+    display:flex;flex-direction:column;
+    background:var(--panel);
+    min-width:0;
+  }
+  .preview-bar{
+    display:flex;align-items:center;gap:10px;
+    padding:14px 18px;border-bottom:1px solid var(--panel-line);
+  }
+  .seg{display:inline-flex;background:var(--panel-2);border-radius:8px;padding:3px;gap:2px;}
+  .seg button{
+    font-family:var(--font-mono);font-size:12.5px;color:var(--panel-dim);
+    background:transparent;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;
+    transition:color .15s,background .15s;
+  }
+  .seg button[aria-pressed="true"]{color:var(--panel-ink);background:var(--accent);}
+  .preview-file{
+    margin-left:auto;font-family:var(--font-mono);font-size:11.5px;color:var(--panel-dim);
+    display:flex;align-items:center;gap:6px;
+  }
+  .preview-file .dot{width:7px;height:7px;border-radius:50%;background:var(--panel-str);}
+
+  .preview-body{
+    flex:1;overflow:auto;padding:18px 20px 20px;
+  }
+  .code{
+    margin:0;font-family:var(--font-mono);font-size:12.7px;line-height:1.72;
+    color:var(--panel-ink);white-space:pre-wrap;word-break:break-word;tab-size:2;
+  }
+  .code .fence{color:var(--panel-dim);}
+  .code .key{color:var(--panel-key);}
+  .code .h1{color:var(--panel-head);font-weight:500;}
+  .code .h2{color:var(--panel-head);}
+  .code .bullet .b{color:var(--panel-bullet);}
+  .code .dim{color:var(--panel-dim);}
+  .code .j-key{color:var(--panel-key);}
+  .code .j-str{color:var(--panel-str);}
+  .code .j-num{color:var(--panel-bullet);}
+  .code .j-lit{color:var(--panel-head);}
+  .code .j-punc{color:var(--panel-dim);}
+
+  .preview-actions{
+    display:flex;gap:10px;padding:14px 18px;border-top:1px solid var(--panel-line);
+    background:var(--panel);
+  }
+  .btn{
+    font-family:var(--font-display);font-weight:600;font-size:13.5px;
+    border-radius:9px;padding:10px 16px;cursor:pointer;border:1px solid transparent;
+    transition:transform .08s, background .15s, border-color .15s;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#5a4ef0;}
+  .btn-ghost{background:transparent;color:var(--panel-ink);border-color:var(--panel-line);}
+  .btn-ghost:hover{border-color:var(--panel-dim);}
+  .btn .ic{width:15px;height:15px;}
+  .grow{flex:1;justify-content:center;}
+
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .preview button:focus-visible{outline-color:var(--panel-head);}
+
+  .toast{
+    position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(12px);
+    background:var(--ink);color:#fff;font-size:13px;font-family:var(--font-mono);
+    padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;
+    transition:opacity .2s, transform .2s;z-index:50;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:920px){
+    .workspace{grid-template-columns:1fr;}
+    .editor{border-right:0;border-bottom:1px solid var(--line);padding-bottom:28px;}
+    .preview{position:relative;top:0;height:auto;min-height:60vh;}
+    .preview-body{max-height:56vh;}
+  }
+  @media (max-width:520px){
+    .appbar{padding:14px 16px;}
+    .editor{padding:22px 16px;}
+    .row2{grid-template-columns:1fr;}
+    .preview-actions{flex-wrap:wrap;}
+    .btn{flex:1;justify-content:center;}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important;animation:none !important;}
+  }
+</style>
+</head>
+<body>
+  <header class="appbar">
+    <div class="mark" aria-hidden="true">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M9 1.5 2 5.2v4.1c0 3.7 2.9 6 7 7.2 4.1-1.2 7-3.5 7-7.2V5.2L9 1.5Z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/>
+        <path d="M6.2 9.1 8.2 11l3.6-4" stroke="#fff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">Skill Builder</span>
+      <span class="brand-sub">把一个人编译成可加载的 skill</span>
+    </div>
+    <span class="appbar-spacer"></span>
+    <button class="example-btn" id="loadExample" type="button">载入示例</button>
+  </header>
+
+  <div class="workspace">
+    <!-- ===== editor ===== -->
+    <section class="editor">
+      <div class="intro">
+        <h1>生成你的个人 Skill</h1>
+        <p>填好下面的字段，右侧会实时生成一个符合 SKILL.md 规范的 skill，可直接加载进 Claude，或导出结构化的 skill.json。</p>
+      </div>
+
+      <!-- 1 基本信息 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">01</span><span class="label">基本信息</span></div>
+        <div class="field">
+          <label for="f-name">显示名称</label>
+          <input class="input" id="f-name" type="text" placeholder="例如：肖勤立 / Python 工程师" />
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label for="f-id">Skill ID <span class="sub">· 小写、连字符</span></label>
+            <input class="input mono-input" id="f-id" type="text" placeholder="例如 python-engineer" />
+          </div>
+          <div class="field">
+            <label for="f-desc">一句话描述 <span class="sub">· 触发说明</span></label>
+            <input class="input" id="f-desc" type="text" placeholder="什么时候该加载这个 skill" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 2 身份 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">02</span><span class="label">身份</span><span class="hint">我是谁 / 扮演的角色</span></div>
+        <div class="field">
+          <textarea class="input" id="f-identity" placeholder="用一两句话定义这个身份：背景、定位、视角。"></textarea>
+        </div>
+      </div>
+
+      <!-- 3 性格特质 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">03</span><span class="label">性格特质</span><span class="hint">每行一个</span></div>
+        <div class="field">
+          <textarea class="input" id="f-traits" placeholder="好奇&#10;爱动手&#10;直接"></textarea>
+        </div>
+      </div>
+
+      <!-- 4 知识领域 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">04</span><span class="label">知识领域</span><span class="hint">每行一个</span></div>
+        <div class="field">
+          <textarea class="input" id="f-knowledge" placeholder="AI Agent&#10;Cloudflare&#10;Python"></textarea>
+        </div>
+      </div>
+
+      <!-- 5 兴趣 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">05</span><span class="label">兴趣</span><span class="hint">每行一个</span></div>
+        <div class="field">
+          <textarea class="input" id="f-interests" placeholder="80 年代摇滚&#10;独立开发&#10;旅行"></textarea>
+        </div>
+      </div>
+
+      <!-- 6 人生经历 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">06</span><span class="label">人生经历</span><span class="hint">自由叙述</span></div>
+        <div class="field">
+          <textarea class="input tall" id="f-experience" placeholder="一段简短的经历，写成第一人称或第三人称都可以——做过什么、关心什么、走到了哪里。"></textarea>
+        </div>
+      </div>
+
+      <!-- 7 目标 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">07</span><span class="label">目标</span><span class="hint">每行一个</span></div>
+        <div class="field">
+          <textarea class="input" id="f-goals" placeholder="构建开放生态&#10;持续发布作品"></textarea>
+        </div>
+      </div>
+
+      <!-- 8 技能 -->
+      <div class="group">
+        <div class="eyebrow"><span class="idx">08</span><span class="label">技能</span><span class="hint">每行一个</span></div>
+        <div class="field">
+          <textarea class="input" id="f-skills" placeholder="编程&#10;写作&#10;系统架构"></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== preview ===== -->
+    <aside class="preview">
+      <div class="preview-bar">
+        <div class="seg" role="group" aria-label="预览格式">
+          <button id="tab-md" type="button" aria-pressed="true">SKILL.md</button>
+          <button id="tab-json" type="button" aria-pressed="false">skill.json</button>
+        </div>
+        <span class="preview-file"><span class="dot"></span><span id="fileLabel">SKILL.md</span></span>
+      </div>
+      <div class="preview-body">
+        <pre class="code"><code id="codeOut"></code></pre>
+      </div>
+      <div class="preview-actions">
+        <button class="btn btn-ghost" id="copyBtn" type="button">
+          <svg class="ic" viewBox="0 0 16 16" fill="none"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5" stroke="currentColor" stroke-width="1.3"/><path d="M10.5 5V3.5A1.5 1.5 0 0 0 9 2H3.5A1.5 1.5 0 0 0 2 3.5V9a1.5 1.5 0 0 0 1.5 1.5H5" stroke="currentColor" stroke-width="1.3"/></svg>
+          复制
+        </button>
+        <button class="btn btn-primary grow" id="dlMd" type="button">
+          <svg class="ic" viewBox="0 0 16 16" fill="none"><path d="M8 2v8m0 0L5 7m3 3 3-3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.5h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          下载 SKILL.md
+        </button>
+        <button class="btn btn-ghost" id="dlJson" type="button">skill.json</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  var $ = function(id){ return document.getElementById(id); };
+  var fields = {
+    name:$('f-name'), id:$('f-id'), desc:$('f-desc'), identity:$('f-identity'),
+    traits:$('f-traits'), knowledge:$('f-knowledge'), interests:$('f-interests'),
+    experience:$('f-experience'), goals:$('f-goals'), skills:$('f-skills')
+  };
+  var codeOut = $('codeOut'), fileLabel = $('fileLabel'), toast = $('toast');
+  var active = 'md';
+  var idTouched = false;
+  var current = { md:'', json:'' };
+
+  // ----- helpers -----
+  function lines(s){ return (s||'').split('\n').map(function(x){return x.trim();}).filter(Boolean); }
+  function slugify(s){
+    return (s||'').toLowerCase().trim()
+      .replace(/[\s_]+/g,'-')
+      .replace(/[^a-z0-9-]/g,'')
+      .replace(/-+/g,'-')
+      .replace(/^-|-$/g,'');
+  }
+  function esc(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function bullets(arr){
+    if(!arr.length) return '- （待补充）';
+    return arr.map(function(x){ return '- ' + x; }).join('\n');
+  }
+
+  function gather(){
+    return {
+      name: fields.name.value.trim(),
+      id: fields.id.value.trim(),
+      desc: fields.desc.value.trim(),
+      identity: fields.identity.value.trim(),
+      traits: lines(fields.traits.value),
+      knowledge: lines(fields.knowledge.value),
+      interests: lines(fields.interests.value),
+      experience: fields.experience.value.trim(),
+      goals: lines(fields.goals.value),
+      skills: lines(fields.skills.value)
+    };
+  }
+
+  // ----- builders -----
+  function buildMd(d){
+    var id = d.id || 'my-skill';
+    var title = d.name || id;
+    var desc = d.desc || '一个个人 skill。';
+    return [
+      '---',
+      'name: ' + id,
+      'description: ' + desc,
+      '---',
+      '',
+      '# ' + title,
+      '',
+      '## 身份',
+      d.identity || '（待补充）',
+      '',
+      '## 性格特质',
+      bullets(d.traits),
+      '',
+      '## 知识领域',
+      bullets(d.knowledge),
+      '',
+      '## 兴趣',
+      bullets(d.interests),
+      '',
+      '## 人生经历',
+      d.experience || '（待补充）',
+      '',
+      '## 目标',
+      bullets(d.goals),
+      '',
+      '## 技能',
+      bullets(d.skills),
+      '',
+      '## 使用说明',
+      '当此 skill 被加载时，请以上述身份、性格与知识背景作为回应的依据：保持「' + title + '」的语气与价值观，在相关知识领域中给出更具体、第一人称的回答，并在合适时参考其目标与经历。'
+    ].join('\n');
+  }
+
+  function buildJson(d){
+    var obj = {
+      version: '1.0',
+      identity: { name: d.name, id: d.id, role: d.identity },
+      description: d.desc,
+      personality: { traits: d.traits },
+      knowledge: d.knowledge,
+      interests: d.interests,
+      experience: d.experience,
+      goals: d.goals,
+      skills: d.skills
+    };
+    return JSON.stringify(obj, null, 2);
+  }
+
+  // ----- highlighters -----
+  function hlMd(src){
+    var inFront = false, seenFence = 0;
+    return src.split('\n').map(function(line){
+      var e = esc(line);
+      if(line === '---'){
+        seenFence++;
+        inFront = (seenFence === 1);
+        return '<span class="fence">---</span>';
+      }
+      if(seenFence === 1 && inFront){
+        var m = line.match(/^(\w+):(.*)$/);
+        if(m){ return '<span class="key">' + esc(m[1]) + ':</span>' + esc(m[2]); }
+      }
+      if(/^# /.test(line)) return '<span class="h1">' + e + '</span>';
+      if(/^## /.test(line)) return '<span class="h2">' + e + '</span>';
+      if(/^- /.test(line)) return '<span class="bullet"><span class="b">-</span>' + esc(line.slice(1)) + '</span>';
+      if(/^（待补充）$/.test(line)) return '<span class="dim">' + e + '</span>';
+      return e;
+    }).join('\n');
+  }
+
+  function hlJson(src){
+    return esc(src).replace(
+      /("(?:\\.|[^"\\])*")(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?)|([{}\[\],])/g,
+      function(_, str, colon, lit, num, punc){
+        if(str){
+          var cls = colon ? 'j-key' : 'j-str';
+          return '<span class="' + cls + '">' + str + '</span>' + (colon ? '<span class="j-punc">' + colon + '</span>' : '');
+        }
+        if(lit) return '<span class="j-lit">' + lit + '</span>';
+        if(num) return '<span class="j-num">' + num + '</span>';
+        if(punc) return '<span class="j-punc">' + punc + '</span>';
+        return _;
+      }
+    );
+  }
+
+  // ----- render -----
+  function render(){
+    var d = gather();
+    if(!idTouched){
+      var auto = slugify(d.name);
+      fields.id.value = auto;
+      d.id = auto;
+    }
+    current.md = buildMd(d);
+    current.json = buildJson(d);
+    if(active === 'md'){
+      codeOut.innerHTML = hlMd(current.md);
+    } else {
+      codeOut.innerHTML = hlJson(current.json);
+    }
+  }
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function(){ toast.classList.remove('show'); }, 1600);
+  }
+
+  function download(filename, text){
+    var blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 0);
+  }
+
+  // ----- events -----
+  Object.keys(fields).forEach(function(k){
+    if(k === 'id'){
+      fields[k].addEventListener('input', function(){ idTouched = true; render(); });
+    } else {
+      fields[k].addEventListener('input', render);
+    }
+  });
+
+  function setTab(which){
+    active = which;
+    var md = which === 'md';
+    $('tab-md').setAttribute('aria-pressed', md ? 'true':'false');
+    $('tab-json').setAttribute('aria-pressed', md ? 'false':'true');
+    fileLabel.textContent = md ? 'SKILL.md' : 'skill.json';
+    render();
+  }
+  $('tab-md').addEventListener('click', function(){ setTab('md'); });
+  $('tab-json').addEventListener('click', function(){ setTab('json'); });
+
+  $('copyBtn').addEventListener('click', function(){
+    var text = active === 'md' ? current.md : current.json;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){
+        showToast('已复制到剪贴板');
+      }).catch(function(){
+        showToast('复制失败，请手动选择');
+      });
+    } else {
+      showToast('复制失败，请手动选择');
+    }
+  });
+  $('dlMd').addEventListener('click', function(){ download('SKILL.md', current.md); showToast('SKILL.md 已下载'); });
+  $('dlJson').addEventListener('click', function(){
+    var d = gather();
+    download((d.id || slugify(d.name) || 'skill') + '.json', current.json);
+    showToast('skill.json 已下载');
+  });
+
+  // ----- example -----
+  $('loadExample').addEventListener('click', function(){
+    idTouched = false;
+    fields.name.value = 'Python 工程师';
+    fields.id.value = '';
+    fields.desc.value = '需要写、调试或审查 Python 代码，或讨论后端架构时加载。';
+    fields.identity.value = '一名务实的资深 Python 工程师，偏好简单、可维护的方案，关注正确性和清晰度多于花哨。';
+    fields.traits.value = '务实\n直接\n注重细节';
+    fields.knowledge.value = 'Python\n后端架构\n测试与调试\n性能优化';
+    fields.interests.value = '开源\n开发者工具\n自动化';
+    fields.experience.value = '长期做后端与脚本工程，习惯先把问题拆清楚再动手，写代码前先想边界条件，对过度设计保持警惕。';
+    fields.goals.value = '写出别人能轻松接手的代码\n持续打磨工程品味';
+    fields.skills.value = '编程\n代码审查\n系统设计';
+    render();
+    showToast('已载入示例');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
