@@ -1,5 +1,7 @@
 # Skill Builder
 
+> **在线体验：<https://skill-builder-ady.pages.dev/>**
+
 把一个人编译成可加载的 skill。一个纯静态网页:填几个字段，实时生成符合 **SKILL.md** 规范的个人 skill，可直接加载进 Claude，并可同时导出结构化的 `skill.json`。
 
 ## 特性

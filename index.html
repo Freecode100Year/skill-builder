@@ -220,6 +220,23 @@
     .btn{flex:1;justify-content:center;}
   }
 
+  @media (prefers-color-scheme:dark){
+    :root{
+      --paper:#13151C;
+      --surface:#1A1D26;
+      --ink:#E2E5ED;
+      --ink-soft:#9BA1B3;
+      --ink-faint:#636979;
+      --line:#2A2E3A;
+      --line-soft:#22252F;
+      --accent:#7B71F0;
+      --accent-ink:#9D93F2;
+      --accent-soft:rgba(123,113,240,0.15);
+    }
+    .appbar{background:rgba(19,21,28,0.85);}
+    .mark{box-shadow:0 2px 0 rgba(90,78,240,0.5), 0 6px 18px rgba(123,113,240,0.2);}
+  }
+
   @media (prefers-reduced-motion:reduce){
     *{transition:none !important;animation:none !important;}
   }
@@ -238,7 +255,9 @@
       <span class="brand-sub">把一个人编译成可加载的 skill</span>
     </div>
     <span class="appbar-spacer"></span>
+    <button class="example-btn" id="importJson" type="button">导入 JSON</button>
     <button class="example-btn" id="loadExample" type="button">载入示例</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none" />
   </header>
 
   <div class="workspace">
@@ -578,9 +597,83 @@
     fields.skills.value = '编程\n代码审查\n系统设计';
     render();
     showToast('已载入示例');
+    saveToStorage();
   });
 
-  render();
+  // ----- localStorage auto-save -----
+  var STORAGE_KEY = 'skill-builder-data';
+
+  function saveToStorage(){
+    try {
+      var data = {};
+      Object.keys(fields).forEach(function(k){ data[k] = fields[k].value; });
+      data._idTouched = idTouched;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch(e){}
+  }
+
+  function loadFromStorage(){
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return false;
+      var data = JSON.parse(raw);
+      Object.keys(fields).forEach(function(k){
+        if(data[k] != null) fields[k].value = data[k];
+      });
+      if(data._idTouched) idTouched = true;
+      return true;
+    } catch(e){ return false; }
+  }
+
+  Object.keys(fields).forEach(function(k){
+    fields[k].addEventListener('input', saveToStorage);
+  });
+
+  // ----- import JSON -----
+  function populateFromJson(obj){
+    idTouched = false;
+    var id = (obj.identity || {});
+    fields.name.value = id.name || obj.name || '';
+    fields.id.value = id.id || obj.id || '';
+    if(fields.id.value) idTouched = true;
+    fields.desc.value = obj.description || obj.desc || '';
+    fields.identity.value = id.role || obj.identity_text || '';
+    var p = obj.personality || {};
+    fields.traits.value = (p.traits || obj.traits || []).join('\n');
+    fields.knowledge.value = (obj.knowledge || []).join('\n');
+    fields.interests.value = (obj.interests || []).join('\n');
+    fields.experience.value = obj.experience || '';
+    fields.goals.value = (obj.goals || []).join('\n');
+    fields.skills.value = (obj.skills || []).join('\n');
+    render();
+    saveToStorage();
+    showToast('已导入 skill.json');
+  }
+
+  $('importJson').addEventListener('click', function(){ $('fileInput').click(); });
+  $('fileInput').addEventListener('change', function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try {
+        var obj = JSON.parse(ev.target.result);
+        populateFromJson(obj);
+      } catch(err){
+        showToast('JSON 解析失败');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  // ----- init -----
+  if(!loadFromStorage()){
+    render();
+  } else {
+    render();
+    showToast('已恢复上次编辑');
+  }
 })();
 </script>
 </body>
